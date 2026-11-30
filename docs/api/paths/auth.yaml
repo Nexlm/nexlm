@@ -55,19 +55,118 @@ login:
             properties:
               email: { type: string, format: email }
               password: { type: string }
+              code:
+                type: string
+                description: >
+                  Only when two-factor authentication is on: the 6-digit code
+                  from the authenticator app, or a one-time recovery code.
     responses:
       '200':
-        description: Signed in
+        description: >
+          Signed in — or, when two-factor is on and no `code` was sent,
+          `{ "mfaRequired": true }` with no session; repeat the request with `code`.
         content:
           application/json:
-            schema: { $ref: '../openapi.yaml#/components/schemas/Session' }
+            schema:
+              oneOf:
+                - { $ref: '../openapi.yaml#/components/schemas/Session' }
+                - type: object
+                  properties:
+                    mfaRequired: { type: boolean, enum: [true] }
       '401':
-        description: INVALID_CREDENTIALS — identical for a wrong password and an unknown email
+        description: >
+          INVALID_CREDENTIALS — identical for a wrong password and an unknown
+          email; INVALID_2FA_CODE for a wrong two-factor code
         content:
           application/json:
             schema: { $ref: '../openapi.yaml#/components/schemas/Error' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
       '429': { $ref: '../openapi.yaml#/components/responses/RateLimited' }
+
+twoFactorSetup:
+  post:
+    tags: [Auth]
+    summary: Start two-factor setup
+    description: >
+      Creates a new TOTP secret (stored encrypted, not active until confirmed)
+      and returns it with an otpauth:// link and a QR code for authenticator apps.
+      Admins must turn two-factor on to use any /api/admin route.
+    responses:
+      '200':
+        description: Secret to scan
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                secret: { type: string, description: Base32, for manual entry }
+                otpauthUrl: { type: string }
+                qrCode: { type: string, description: PNG data URL }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
+twoFactorEnable:
+  post:
+    tags: [Auth]
+    summary: Confirm setup and turn two-factor on
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string, pattern: '^\d{6}$' }
+    responses:
+      '200':
+        description: >
+          Two-factor is on. Recovery codes are shown only this once; `token`
+          replaces the current session and counts as a two-factor session.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recoveryCodes: { type: array, items: { type: string } }
+                token: { type: string }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422':
+        description: INVALID_2FA_CODE or TWO_FACTOR_NOT_STARTED
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/Error' }
+
+twoFactorDisable:
+  post:
+    tags: [Auth]
+    summary: Turn two-factor off
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [password, code]
+            properties:
+              password: { type: string }
+              code: { type: string, description: Authenticator or recovery code }
+    responses:
+      '200':
+        description: Two-factor is off; `token` replaces the current session
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: { type: string }
+      '401':
+        description: INVALID_CREDENTIALS or INVALID_2FA_CODE
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/Error' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
 
 me:
   get:

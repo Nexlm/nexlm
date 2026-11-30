@@ -69,7 +69,7 @@ describe('POST /api/waitlist', () => {
 });
 
 describe('GET /api/admin/waitlist', () => {
-  const adminUser = { id: 'adm_1', role: 'ADMIN', status: 'ACTIVE', emailVerified: true };
+  const adminUser = { id: 'adm_1', role: 'ADMIN', status: 'ACTIVE', emailVerified: true, totpEnabledAt: new Date() };
 
   it('lists sign-ups for admins, newest first', async () => {
     prisma.user.findUnique.mockResolvedValue(adminUser);
@@ -77,7 +77,7 @@ describe('GET /api/admin/waitlist', () => {
     prisma.waitlistEntry.count.mockResolvedValue(1);
 
     const res = await server.json('/api/admin/waitlist?page=1', {
-      headers: { Authorization: `Bearer ${signAccessToken(adminUser)}` },
+      headers: { Authorization: `Bearer ${signAccessToken(adminUser, { mfa: true })}` },
     });
 
     expect(res.status).toBe(200);

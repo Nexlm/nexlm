@@ -10,6 +10,7 @@ import { addHours } from '../lib/time.js';
 import { signAccessToken } from '../middleware/auth.js';
 import { fundTestnetAccount, generateKeypair } from '../stellar/wallet.js';
 import { sendPasswordResetEmail, sendVerificationEmail } from './email.service.js';
+import { verifySecondFactor } from './twoFactor.service.js';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -55,10 +56,15 @@ export async function register({ email, password, displayName }) {
   return { user, token: signAccessToken(user) };
 }
 
-export async function login({ email, password }) {
+/**
+ * With two-factor authentication on, a correct password alone answers
+ * { mfaRequired: true } and no session; the client then repeats the login
+ * with `code` (from the authenticator app, or a recovery code).
+ */
+export async function login({ email, password, code }) {
   const record = await prisma.user.findUnique({
     where: { email },
-    select: { ...sessionUserSelect, passwordHash: true },
+    select: { ...sessionUserSelect, passwordHash: true, totpSecret: true, totpRecoveryCodes: true },
   });
 
   const valid = await bcrypt.compare(password, record?.passwordHash ?? DUMMY_HASH);
@@ -68,8 +74,17 @@ export async function login({ email, password }) {
     throw forbidden(`Your account is ${record.status.toLowerCase()}. Contact support.`, 'ACCOUNT_RESTRICTED');
   }
 
-  const { passwordHash: _omit, ...user } = record;
-  return { user, token: signAccessToken(user) };
+  let mfa = false;
+  if (record.totpEnabledAt) {
+    if (!code) return { mfaRequired: true };
+    if (!(await verifySecondFactor(record, code))) {
+      throw unauthorized("That code isn't right. Use the newest code from your authenticator app.", 'INVALID_2FA_CODE');
+    }
+    mfa = true;
+  }
+
+  const { passwordHash: _hash, totpSecret: _secret, totpRecoveryCodes: _codes, ...user } = record;
+  return { user, token: signAccessToken(user, { mfa }) };
 }
 
 export async function verifyEmail(token) {

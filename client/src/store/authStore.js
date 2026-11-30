@@ -9,10 +9,20 @@ export const useAuthStore = create(
       token: null,
       user: null,
 
+      /**
+       * Returns the user, or { mfaRequired: true } when the account has
+       * two-factor on and the request didn't include `code` yet.
+       */
       async login(credentials) {
-        const { user, token } = await api.post('/auth/login', credentials);
-        set({ user, token });
-        return user;
+        const result = await api.post('/auth/login', credentials);
+        if (result.mfaRequired) return { mfaRequired: true };
+        set({ user: result.user, token: result.token });
+        return result.user;
+      },
+
+      /** Swap in a new session token (after turning two-factor on or off). */
+      setToken(token) {
+        set({ token });
       },
 
       async register(input) {

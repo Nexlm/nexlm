@@ -13,7 +13,8 @@ export default function LoginPage() {
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '', code: '' });
+  const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -24,13 +25,52 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      await login(form);
+      const { code, ...credentials } = form;
+      const result = await login(needsCode ? { ...credentials, code: code.trim() } : credentials);
+      if (result?.mfaRequired) {
+        setNeedsCode(true);
+        return;
+      }
       navigate(safeRedirect(params.get('next')), { replace: true });
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
+  }
+
+  if (needsCode) {
+    return (
+      <AuthLayout title="Two-factor code" subtitle="Open your authenticator app and enter the 6-digit code for Nexlm.">
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          {error && <Alert tone="error">{error.message}</Alert>}
+          <Input
+            label="Authentication code"
+            hint="Lost your phone? Enter one of your recovery codes instead."
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            value={form.code}
+            onChange={update('code')}
+            required
+          />
+          <Button type="submit" size="lg" className="w-full" loading={loading} disabled={form.code.trim().length < 6}>
+            Verify and log in
+          </Button>
+          <button
+            type="button"
+            className="link text-sm"
+            onClick={() => {
+              setNeedsCode(false);
+              setError(null);
+              setForm((f) => ({ ...f, code: '' }));
+            }}
+          >
+            Use a different account
+          </button>
+        </form>
+      </AuthLayout>
+    );
   }
 
   return (

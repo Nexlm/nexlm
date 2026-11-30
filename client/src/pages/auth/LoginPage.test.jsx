@@ -66,4 +66,33 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
   });
+
+  it('asks for the two-factor code when the account has it on', async () => {
+    login.mockResolvedValueOnce({ mfaRequired: true }).mockResolvedValueOnce({ id: 'usr_1' });
+    renderPage();
+    await submit();
+
+    expect(await screen.findByText('Two-factor code')).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Authentication code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and log in' }));
+
+    expect(login).toHaveBeenLastCalledWith({ email: 'ada@x.ng', password: 'naira2026', code: '123456' });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }));
+  });
+
+  it('shows a wrong two-factor code without leaving the code step', async () => {
+    login
+      .mockResolvedValueOnce({ mfaRequired: true })
+      .mockRejectedValueOnce({ code: 'INVALID_2FA_CODE', message: "That code isn't right." });
+    renderPage();
+    await submit();
+
+    await userEvent.type(await screen.findByLabelText('Authentication code'), '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and log in' }));
+
+    expect(await screen.findByText("That code isn't right.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Authentication code')).toBeInTheDocument();
+  });
 });

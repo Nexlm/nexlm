@@ -106,6 +106,12 @@ paths:
     $ref: './paths/auth.yaml#/resetPassword'
   /api/auth/change-password:
     $ref: './paths/auth.yaml#/changePassword'
+  /api/auth/2fa/setup:
+    $ref: './paths/auth.yaml#/twoFactorSetup'
+  /api/auth/2fa/enable:
+    $ref: './paths/auth.yaml#/twoFactorEnable'
+  /api/auth/2fa/disable:
+    $ref: './paths/auth.yaml#/twoFactorDisable'
 
   /api/orders:
     get:

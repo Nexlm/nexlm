@@ -10,9 +10,22 @@ export const displayName = z
 
 export const registerBody = z.object({ email, password, displayName });
 
+/** A 6-digit authenticator code or a recovery code like "3f9a1-c07be". */
+const secondFactorCode = z.string().trim().min(6, 'Enter the 6-digit code').max(20);
+
 export const loginBody = z.object({
   email,
   password: z.string().min(1, 'Password is required'),
+  code: secondFactorCode.optional(),
+});
+
+export const twoFactorCodeBody = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from your app'),
+});
+
+export const disableTwoFactorBody = z.object({
+  password: z.string().min(1, 'Password is required'),
+  code: secondFactorCode,
 });
 
 const token = z.string().trim().regex(/^[a-f0-9]{64}$/, 'Invalid or malformed token');

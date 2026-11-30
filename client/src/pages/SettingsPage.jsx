@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { tradeCountLabel } from '../components/common/TraderBadge.jsx';
 import { ChangePasswordForm } from '../components/settings/ChangePasswordForm.jsx';
 import { PaymentAccounts } from '../components/settings/PaymentAccounts.jsx';
+import { TwoFactorSettings } from '../components/settings/TwoFactorSettings.jsx';
 import { Badge, StatusBadge } from '../components/ui/Badge.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { CopyButton } from '../components/ui/CopyButton.jsx';
@@ -109,6 +110,7 @@ export default function SettingsPage() {
       </section>
 
       <PaymentAccounts />
+      <TwoFactorSettings />
       <ChangePasswordForm />
     </div>
   );

@@ -19,5 +19,6 @@ export const sessionUserSelect = {
   kycIdType: true,
   kycIdLast4: true,
   stellarPublicKey: true,
+  totpEnabledAt: true,
   createdAt: true,
 };

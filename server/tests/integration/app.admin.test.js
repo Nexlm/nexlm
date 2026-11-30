@@ -28,8 +28,8 @@ const { signAccessToken } = await import('../../src/middleware/auth.js');
 const { createApp } = await import('../../src/app.js');
 const { startTestServer } = await import('../helpers/httpServer.js');
 
-const adminUser = { id: 'adm_1', role: 'ADMIN', status: 'ACTIVE', emailVerified: true };
-const asAdmin = { Authorization: `Bearer ${signAccessToken(adminUser)}` };
+const adminUser = { id: 'adm_1', role: 'ADMIN', status: 'ACTIVE', emailVerified: true, totpEnabledAt: new Date() };
+const asAdmin = { Authorization: `Bearer ${signAccessToken(adminUser, { mfa: true })}` };
 const asTrader = { Authorization: `Bearer ${signAccessToken({ id: 'usr_1', role: 'USER' })}` };
 
 let server;

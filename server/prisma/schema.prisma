@@ -85,6 +85,11 @@ model User {
   emailVerifyTokenHash   String?    @unique
   passwordResetTokenHash String?    @unique
   passwordResetExpiresAt DateTime?
+  // Two-factor authentication: the TOTP secret is encrypted with
+  // ENCRYPTION_KEY; recovery codes are stored as SHA-256 hashes.
+  totpSecret             String?
+  totpEnabledAt          DateTime?
+  totpRecoveryCodes      String[]   @default([])
   kycStatus              KycStatus  @default(UNVERIFIED)
   kycIdType              KycIdType?
   kycIdLast4             String?

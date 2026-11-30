@@ -4,12 +4,15 @@ import { requireAuth } from '../middleware/auth.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import * as auth from '../services/auth.service.js';
+import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from '../services/twoFactor.service.js';
 import {
   changePasswordBody,
+  disableTwoFactorBody,
   forgotPasswordBody,
   loginBody,
   registerBody,
   resetPasswordBody,
+  twoFactorCodeBody,
   verifyEmailBody,
 } from '../validators/auth.js';
 
@@ -34,6 +37,36 @@ router.post(
 );
 
 router.get('/me', requireAuth, (req, res) => res.json({ user: req.user }));
+
+// Two-factor authentication (authenticator apps).
+router.post(
+  '/2fa/setup',
+  authLimiter,
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json(await setupTwoFactor(req.user));
+  }),
+);
+
+router.post(
+  '/2fa/enable',
+  authLimiter,
+  requireAuth,
+  validate({ body: twoFactorCodeBody }),
+  asyncHandler(async (req, res) => {
+    res.json(await enableTwoFactor(req.user, req.valid.body));
+  }),
+);
+
+router.post(
+  '/2fa/disable',
+  authLimiter,
+  requireAuth,
+  validate({ body: disableTwoFactorBody }),
+  asyncHandler(async (req, res) => {
+    res.json(await disableTwoFactor(req.user, req.valid.body));
+  }),
+);
 
 router.post(
   '/verify-email',

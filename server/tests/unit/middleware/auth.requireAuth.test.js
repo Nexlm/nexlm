@@ -57,15 +57,43 @@ describe('requireAuth', () => {
 });
 
 describe('requireAdmin', () => {
-  it('allows admins through', () => {
+  const admin = { role: 'ADMIN', totpEnabledAt: new Date() };
+
+  it('allows admins who signed in with two-factor', () => {
     const next = vi.fn();
-    requireAdmin({ user: { role: 'ADMIN' } }, {}, next);
+    requireAdmin({ user: admin, auth: { mfa: true } }, {}, next);
     expect(next).toHaveBeenCalledWith();
   });
 
   it('blocks everyone else', () => {
     const next = vi.fn();
-    requireAdmin({ user: { role: 'USER' } }, {}, next);
+    requireAdmin({ user: { role: 'USER' }, auth: { mfa: true } }, {}, next);
     expect(next.mock.calls[0][0]).toMatchObject({ status: 403 });
+  });
+
+  it('blocks admins without two-factor turned on', () => {
+    const next = vi.fn();
+    requireAdmin({ user: { role: 'ADMIN', totpEnabledAt: null }, auth: { mfa: false } }, {}, next);
+    expect(next.mock.calls[0][0]).toMatchObject({ status: 403, code: 'ADMIN_2FA_REQUIRED' });
+  });
+
+  it('blocks admin sessions opened without the two-factor code', () => {
+    const next = vi.fn();
+    requireAdmin({ user: admin, auth: { mfa: false } }, {}, next);
+    expect(next.mock.calls[0][0]).toMatchObject({ status: 403, code: 'ADMIN_2FA_SESSION' });
+  });
+});
+
+describe('requireAuth session flags', () => {
+  it('records whether the session used two-factor', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'usr_1', role: 'USER', status: 'ACTIVE' });
+    const withMfa = { headers: { authorization: `Bearer ${signAccessToken({ id: 'usr_1', role: 'USER' }, { mfa: true })}` } };
+    const without = { headers: { authorization: `Bearer ${signAccessToken({ id: 'usr_1', role: 'USER' })}` } };
+
+    await requireAuth(withMfa, {}, vi.fn());
+    await requireAuth(without, {}, vi.fn());
+
+    expect(withMfa.auth).toEqual({ mfa: true });
+    expect(without.auth).toEqual({ mfa: false });
   });
 });
