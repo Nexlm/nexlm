@@ -52,7 +52,7 @@ export function TradeChat({ tradeId, currentUserId, readOnly = false }) {
   const [file, setFile] = useState(null);
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
-  const bottomRef = useRef(null);
+  const listRef = useRef(null);
   const fileRef = useRef(null);
   const typingTimer = useRef();
   const lastTypingEmit = useRef(0);
@@ -75,8 +75,12 @@ export function TradeChat({ tradeId, currentUserId, readOnly = false }) {
 
   useLiveRefresh(() => reload({ silent: true }), 4000);
 
+  // Keep the newest message in view by scrolling the message list only.
+  // scrollIntoView would also scroll the whole page down to the chat, which on
+  // a phone pulls the reader away from the payment details and buttons.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const list = listRef.current;
+    if (list) list.scrollTo?.({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages?.length, typing]);
 
   function onTextChange(e) {
@@ -130,7 +134,7 @@ export function TradeChat({ tradeId, currentUserId, readOnly = false }) {
         <p className="mt-1 text-xs text-moss">Kept for dispute review. Never share passwords or OTPs.</p>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
         {loading && !messages ? (
           <div className="flex justify-center py-8">
             <Spinner />
@@ -139,7 +143,6 @@ export function TradeChat({ tradeId, currentUserId, readOnly = false }) {
           messages?.map((m) => <MessageBubble key={m.id} message={m} mine={m.senderId === currentUserId} />)
         )}
         {typing && <p className="font-mono text-[11px] italic text-moss">typing…</p>}
-        <div ref={bottomRef} />
       </div>
 
       {!readOnly && (

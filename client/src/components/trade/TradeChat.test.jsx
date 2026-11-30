@@ -34,12 +34,23 @@ const renderChat = (props = {}) => render(<TradeChat tradeId="trd_1" currentUser
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.scrollTo = vi.fn();
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
   useToastStore.setState({ toasts: [] });
   api.get.mockResolvedValue({ items: [message()] });
+});
+
+describe('TradeChat scrolling', () => {
+  it('scrolls only the message list, never the whole page', async () => {
+    renderChat();
+    await screen.findByText(message().content);
+
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  });
 });
 
 describe('TradeChat messages', () => {
