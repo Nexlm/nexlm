@@ -138,4 +138,22 @@ describe('AdminUserDetailPage', () => {
     renderPage();
     expect(await screen.findByRole('link', { name: /All users/ })).toHaveAttribute('href', '/admin/users');
   });
+
+  it('lets an admin verify an email by hand', async () => {
+    api.get.mockResolvedValue(account({ emailVerified: false }));
+    api.post.mockResolvedValue({ emailVerified: true });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark email as verified' }));
+
+    expect(api.post).toHaveBeenCalledWith('/admin/users/usr_1/verify-email');
+    await waitFor(() => expect(useToastStore.getState().toasts[0]).toMatchObject({ message: 'Email marked as verified' }));
+    expect(screen.queryByRole('button', { name: 'Mark email as verified' })).not.toBeInTheDocument();
+  });
+
+  it('hides the button once the email is verified', async () => {
+    renderPage();
+    await screen.findByText('ada@x.ng', { exact: false });
+    expect(screen.queryByRole('button', { name: 'Mark email as verified' })).not.toBeInTheDocument();
+  });
 });

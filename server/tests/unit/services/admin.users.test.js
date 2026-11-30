@@ -12,9 +12,35 @@ vi.mock('../../../src/services/reputation.service.js', () => ({ getUserTradeStat
 
 const { prisma } = await import('../../../src/lib/prisma.js');
 const { getUserTradeStats } = await import('../../../src/services/reputation.service.js');
-const { getUser, listUsers, reviewKyc, setUserStatus } = await import('../../../src/services/admin.service.js');
+const { getUser, listUsers, reviewKyc, setUserStatus, verifyUserEmail } = await import(
+  '../../../src/services/admin.service.js'
+);
 
 const admin = { id: 'admin_1' };
+
+describe('verifyUserEmail', () => {
+  it('marks the email verified and clears the pending link', async () => {
+    prisma.user.findUnique.mockResolvedValue({ emailVerified: false });
+    prisma.user.update.mockResolvedValue({ id: 'usr_9', emailVerified: true });
+
+    await verifyUserEmail(admin, 'usr_9');
+
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'usr_9' }, data: { emailVerified: true, emailVerifyTokenHash: null } }),
+    );
+  });
+
+  it('refuses an email that is already verified', async () => {
+    prisma.user.findUnique.mockResolvedValue({ emailVerified: true });
+    await expect(verifyUserEmail(admin, 'usr_9')).rejects.toMatchObject({ status: 409 });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('404s for an unknown user', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(verifyUserEmail(admin, 'nope')).rejects.toMatchObject({ status: 404 });
+  });
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

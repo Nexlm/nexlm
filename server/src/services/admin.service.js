@@ -1,5 +1,6 @@
 import { TRADE_ACTIVE_STATUSES } from '../config/constants.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import { paginated, toPrismaPage } from '../lib/pagination.js';
 import { prisma } from '../lib/prisma.js';
 import { publicUserSelect } from '../lib/selects.js';
@@ -100,6 +101,24 @@ export async function getUser(id) {
   ]);
 
   return { ...user, stats, recentTrades, paymentAccounts };
+}
+
+/**
+ * Marks a user's email as verified by hand — for when the verification email
+ * can't be delivered (e.g. email isn't configured yet). Logged for audit.
+ */
+export async function verifyUserEmail(admin, id) {
+  const user = await prisma.user.findUnique({ where: { id }, select: { emailVerified: true } });
+  if (!user) throw notFound('User not found');
+  if (user.emailVerified) throw conflict('This email is already verified');
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { emailVerified: true, emailVerifyTokenHash: null },
+    select: adminUserSelect,
+  });
+  logger.info('Email verified by admin', { userId: id, adminId: admin.id });
+  return updated;
 }
 
 export async function setUserStatus(admin, id, status) {

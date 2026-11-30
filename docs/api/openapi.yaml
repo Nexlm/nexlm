@@ -178,6 +178,8 @@ paths:
     $ref: './paths/admin.yaml#/userById'
   /api/admin/users/{id}/status:
     $ref: './paths/admin.yaml#/userStatus'
+  /api/admin/users/{id}/verify-email:
+    $ref: './paths/admin.yaml#/userVerifyEmail'
   /api/admin/kyc/{id}:
     $ref: './paths/admin.yaml#/kycDecision'
   /api/admin/trades:

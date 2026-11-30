@@ -6,6 +6,7 @@ vi.mock('../../src/services/admin.service.js', () => ({
   listUsers: vi.fn(),
   getUser: vi.fn(),
   setUserStatus: vi.fn(),
+  verifyUserEmail: vi.fn(),
   reviewKyc: vi.fn(),
   listTrades: vi.fn(),
 }));
@@ -79,6 +80,25 @@ describe('GET /api/admin/users', () => {
   it('rejects an unknown KYC filter', async () => {
     const { status } = await server.json('/api/admin/users?kycStatus=MAYBE', { headers: asAdmin });
     expect(status).toBe(400);
+  });
+});
+
+describe('POST /api/admin/users/:id/verify-email', () => {
+  it('marks the email verified as the signed-in admin', async () => {
+    admin.verifyUserEmail.mockResolvedValue({ id: 'usr_9', emailVerified: true });
+    const { status, body } = await server.json('/api/admin/users/usr_9/verify-email', { method: 'POST', headers: asAdmin });
+
+    expect(status).toBe(200);
+    expect(body.emailVerified).toBe(true);
+    expect(admin.verifyUserEmail).toHaveBeenCalledWith(expect.objectContaining({ id: 'adm_1' }), 'usr_9');
+  });
+
+  it('is admin-only', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'usr_1', role: 'USER', status: 'ACTIVE' });
+    const { status, body } = await server.json('/api/admin/users/usr_9/verify-email', { method: 'POST', headers: asTrader });
+    expect(status).toBe(403);
+    expect(body.error.message).toBe('Admin access required');
+    expect(admin.verifyUserEmail).not.toHaveBeenCalled();
   });
 });
 

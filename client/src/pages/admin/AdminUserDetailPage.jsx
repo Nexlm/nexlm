@@ -39,6 +39,7 @@ export default function AdminUserDetailPage() {
   }
 
   const setStatus = (status) => run(status, () => api.patch(`/admin/users/${id}/status`, { status }), `Account set to ${status.toLowerCase()}`);
+  const verifyEmail = () => run('VERIFY_EMAIL', () => api.post(`/admin/users/${id}/verify-email`), 'Email marked as verified');
   const decideKyc = (decision) =>
     run(decision, () => api.post(`/admin/kyc/${id}`, { decision }), decision === 'APPROVE' ? 'KYC approved' : 'KYC rejected');
 
@@ -60,6 +61,11 @@ export default function AdminUserDetailPage() {
           <dl className="border-t border-line">
             <Row label="Email">
               {user.email} {user.emailVerified ? <span className="text-mint">✓</span> : <span className="text-gold">(unverified)</span>}
+              {!user.emailVerified && (
+                <Button size="sm" variant="secondary" className="ml-3" loading={busy === 'VERIFY_EMAIL'} onClick={verifyEmail}>
+                  Mark email as verified
+                </Button>
+              )}
             </Row>
             <Row label="Phone">{user.phone ?? '—'}</Row>
             <Row label="Role">{user.role}</Row>

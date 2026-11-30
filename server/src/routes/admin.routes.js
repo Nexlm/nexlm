@@ -58,6 +58,14 @@ router.get(
   }),
 );
 
+router.post(
+  '/users/:id/verify-email',
+  validate({ params: idParams }),
+  asyncHandler(async (req, res) => {
+    res.json(await admin.verifyUserEmail(req.user, req.valid.params.id));
+  }),
+);
+
 router.patch(
   '/users/:id/status',
   validate({ params: idParams, body: updateUserStatusBody }),

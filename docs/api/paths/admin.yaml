@@ -181,6 +181,24 @@ userById:
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
       '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
 
+userVerifyEmail:
+  post:
+    tags: [Admin]
+    summary: Mark a user's email as verified by hand
+    description: For when the verification email can't be delivered. Logged with the admin's id.
+    parameters:
+      - { $ref: '../openapi.yaml#/components/parameters/Id' }
+    responses:
+      '200':
+        description: The updated user
+        content:
+          application/json:
+            schema: { type: object }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
 userStatus:
   patch:
     tags: [Admin]
