@@ -1,5 +1,12 @@
 # Nexlm
 
+[![CI](https://github.com/Nexlm/nexlm/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexlm/nexlm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-black?logo=stellar)](https://stellar.org)
+[![Live app](https://img.shields.io/badge/app-nexlm--client.vercel.app-2ea44f)](https://nexlm-client.vercel.app)
+[![Docs](https://img.shields.io/badge/docs-nexlm--docs.vercel.app-blue)](https://nexlm-docs.vercel.app)
+[![Good first issues](https://img.shields.io/github/issues/Nexlm/nexlm/good%20first%20issue?label=good%20first%20issues)](https://github.com/Nexlm/nexlm/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+
 **Peer-to-peer XLM ↔ Naira exchange with on-chain Stellar escrow.**
 
 Nexlm lets Nigerians buy and sell XLM directly with each other using bank transfer, OPay, PalmPay, Kuda and Moniepoint. The seller's XLM is locked in a dedicated Stellar escrow account for every trade, so neither side has to trust the other — and Nexlm never touches the Naira.
@@ -166,4 +173,8 @@ More: [architecture](docs/architecture.md) · [testing](docs/testing.md) · [onb
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), especially the rules for money-moving code.
+See [CONTRIBUTING.md](CONTRIBUTING.md), especially the rules for money-moving code. New here? Pick an issue labelled [`good first issue`](https://github.com/Nexlm/nexlm/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+
+## License
+
+[MIT](LICENSE)
