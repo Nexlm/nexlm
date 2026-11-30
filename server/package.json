@@ -2,7 +2,7 @@
   "name": "@nexlm/server",
   "version": "0.1.0",
   "private": true,
-  "description": "Nexlm API \u2014 P2P XLM/NGN exchange backend with on-chain Stellar escrow",
+  "description": "Nexlm API — P2P XLM/NGN exchange backend with on-chain Stellar escrow",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
@@ -26,6 +26,7 @@
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "@stellar/stellar-sdk": "^13.1.0",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.5.1",
     "cors": "^2.8.5",

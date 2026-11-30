@@ -36,6 +36,8 @@ const schema = z.object({
   MAIL_FROM: z.string().default('Nexlm <no-reply@nexlm.app>'),
 
   CLOUDINARY_URL: z.string().optional(),
+  // Vercel Blob store token (added automatically when a store is linked).
+  BLOB_READ_WRITE_TOKEN: z.string().optional(),
 
   SMILE_PARTNER_ID: z.string().optional(),
   SMILE_API_KEY: z.string().optional(),

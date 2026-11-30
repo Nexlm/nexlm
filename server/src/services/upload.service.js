@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { put } from '@vercel/blob';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env.js';
 import { randomToken } from '../lib/crypto.js';
@@ -18,6 +19,17 @@ function uploadToCloudinary(buffer, folder) {
   });
 }
 
+/** Vercel Blob (public store). File names get a long random suffix. */
+async function uploadToBlob(buffer, folder, mime) {
+  const blob = await put(`${folder}/${randomToken(8)}.${EXTENSIONS[mime]}`, buffer, {
+    access: 'public',
+    contentType: mime,
+    addRandomSuffix: true,
+    token: env.BLOB_READ_WRITE_TOKEN,
+  });
+  return blob.url;
+}
+
 async function uploadToDisk(buffer, folder, mime) {
   const dir = path.join(UPLOAD_DIR, folder);
   await fs.mkdir(dir, { recursive: true });
@@ -32,11 +44,16 @@ export async function storeImage(file, folder) {
   const mime = detectImageType(file.buffer);
   if (!mime) throw badRequest('Only JPEG, PNG or WebP images are allowed');
 
-  if (env.CLOUDINARY_URL) return uploadToCloudinary(file.buffer, folder);
+  // A blank or malformed CLOUDINARY_URL is ignored rather than failing every upload.
+  if (env.CLOUDINARY_URL?.startsWith('cloudinary://')) return uploadToCloudinary(file.buffer, folder);
+  if (env.BLOB_READ_WRITE_TOKEN) return uploadToBlob(file.buffer, folder, mime);
 
   // Serverless file systems are temporary, so local storage would lose images.
   if (env.isServerless) {
-    throw serviceUnavailable('Image uploads need CLOUDINARY_URL configured on the server.', 'UPLOADS_NOT_CONFIGURED');
+    throw serviceUnavailable(
+      'Image uploads need storage configured on the server (BLOB_READ_WRITE_TOKEN or CLOUDINARY_URL).',
+      'UPLOADS_NOT_CONFIGURED',
+    );
   }
 
   return uploadToDisk(file.buffer, folder, mime);
