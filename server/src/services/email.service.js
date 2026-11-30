@@ -39,6 +39,26 @@ export async function sendMail({ to, subject, text, html }) {
   await transport.sendMail({ from: env.MAIL_FROM, to, subject, text, html });
 }
 
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/**
+ * A trade update: a heading, a few short paragraphs and a button back to the
+ * trade room. Paragraphs are plain text and escaped here.
+ */
+export function sendTradeUpdateEmail(to, { subject, heading, paragraphs, tradeId }) {
+  const link = appUrl(`/trades/${tradeId}`);
+  return sendMail({
+    to,
+    subject,
+    text: `${paragraphs.join('\n\n')}\n\nOpen the trade: ${link}`,
+    html: layout(
+      escapeHtml(heading),
+      `${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${button(link, 'Open trade')}`,
+    ),
+  });
+}
+
 export function sendVerificationEmail(to, token) {
   const link = appUrl(`/verify-email?token=${token}`);
   return sendMail({

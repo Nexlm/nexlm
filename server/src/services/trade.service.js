@@ -19,6 +19,7 @@ import {
   releaseEscrow,
 } from '../stellar/escrow.js';
 import { getXlmBalance } from '../stellar/wallet.js';
+import { emailTradeUpdate } from './tradeEmails.service.js';
 import {
   assertCanAct,
   availableActions,
@@ -177,6 +178,7 @@ async function finalizeLock(trade, { escrowPublicKey, txHash }) {
   });
 
   notifyParties(locked, 'trade:created');
+  await emailTradeUpdate(locked);
   return locked;
 }
 
@@ -203,6 +205,7 @@ async function finalizeRelease(trade, txHash) {
   });
 
   notifyParties(completed);
+  await emailTradeUpdate(completed);
   return completed;
 }
 
@@ -229,6 +232,7 @@ async function finalizeRefund(trade, txHash, { reason, message, reopen = true })
 
   if (reopen) await reopenOrder(trade.orderId);
   notifyParties(refunded);
+  await emailTradeUpdate(refunded);
   return refunded;
 }
 
@@ -346,6 +350,7 @@ export async function markPaid(user, tradeId) {
 
   const updated = await loadTrade(tradeId);
   notifyParties(updated);
+  await emailTradeUpdate(updated);
   return updated;
 }
 

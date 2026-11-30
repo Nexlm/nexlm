@@ -2,12 +2,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('nodemailer', () => ({ default: { createTransport: vi.fn(() => ({ sendMail: vi.fn() })) } }));
 
-const { sendMail, sendPasswordResetEmail, sendVerificationEmail } = await import(
+const { sendMail, sendPasswordResetEmail, sendTradeUpdateEmail, sendVerificationEmail } = await import(
   '../../../src/services/email.service.js'
 );
 const { logger } = await import('../../../src/lib/logger.js');
 
 beforeEach(() => vi.clearAllMocks());
+
+describe('trade update email', () => {
+  it('includes every paragraph and links to the trade room', async () => {
+    const info = vi.spyOn(logger, 'info').mockImplementation(() => {});
+    await sendTradeUpdateEmail('ada@x.ng', {
+      subject: 'Trade complete',
+      heading: 'Trade complete',
+      paragraphs: ['First line.', 'Trade trade_9'],
+      tradeId: 'trade_9',
+    });
+    expect(info.mock.calls[0][0]).toContain('Trade complete → ada@x.ng');
+    const { text } = info.mock.calls[0][1];
+    expect(text).toContain('First line.\n\nTrade trade_9');
+    expect(text).toMatch(/Open the trade: https?:\/\/[^\s]+\/trades\/trade_9$/);
+    info.mockRestore();
+  });
+});
 
 describe('email service without SMTP', () => {
   it('logs the message instead of failing', async () => {
