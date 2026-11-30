@@ -2,6 +2,7 @@
   "name": "nexlm",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Peer-to-peer XLM \u2194 NGN exchange with on-chain Stellar escrow",
   "workspaces": [
     "server",

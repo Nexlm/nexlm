@@ -44,7 +44,7 @@ export function AuthLayout({ title, subtitle, children }) {
         <Logo />
         <div>
           <p className="eyebrow">XLM ↔ NGN · peer to peer</p>
-          <h2 className="mt-4 max-w-lg font-display text-6xl font-extrabold leading-[0.95] tracking-tight text-paper">
+          <h2 className="mt-4 max-w-lg font-display text-4xl font-extrabold leading-[0.95] tracking-tight text-paper">
             Trade XLM for Naira. <span className="text-gold">Escrow</span> on every trade.
           </h2>
           <dl className="mt-10 grid grid-cols-3 border-t border-line">

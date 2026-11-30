@@ -45,7 +45,7 @@ export default function WalletPage() {
             <p className="eyebrow">Stellar wallet</p>
             <Badge tone={wallet.network === 'testnet' ? 'gold' : 'mint'}>{wallet.network === 'testnet' ? 'Testnet' : 'Mainnet'}</Badge>
           </div>
-          <p className="mt-4 font-display text-6xl font-extrabold leading-none tracking-tight text-paper sm:text-7xl">
+          <p className="mt-4 font-display text-4xl font-extrabold leading-none tracking-tight text-paper sm:text-5xl">
             {whole}
             {fraction && <span className="text-moss">.{fraction}</span>}
             <span className="ml-3 font-mono text-2xl font-semibold text-gold">XLM</span>

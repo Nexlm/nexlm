@@ -6,7 +6,7 @@ export default function NotFoundPage() {
   return (
     <div className="py-24">
       <p className="eyebrow">Error 404</p>
-      <h1 className="mt-4 max-w-2xl font-display text-6xl font-extrabold leading-[0.95] tracking-tight">
+      <h1 className="mt-4 max-w-2xl font-display text-5xl font-extrabold leading-[0.95] tracking-tight">
         This page wandered <span className="text-gold">off-chain</span>.
       </h1>
       <p className="mt-4 text-soft">The link may be broken or the page may have moved.</p>

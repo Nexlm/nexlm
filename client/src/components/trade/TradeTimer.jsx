@@ -11,7 +11,7 @@ export function TradeTimer({ deadline, label = 'Time left to pay' }) {
       <p className={clsx('eyebrow', urgent && 'text-ember')}>{seconds === 0 ? 'Payment window closed' : label}</p>
       <p
         className={clsx(
-          'mt-2 font-mono text-6xl font-semibold leading-none tracking-tighter tabular-nums sm:text-7xl',
+          'mt-2 font-mono text-5xl font-semibold leading-none tracking-tighter tabular-nums sm:text-6xl',
           urgent ? 'text-ember' : 'text-gold',
         )}
       >
