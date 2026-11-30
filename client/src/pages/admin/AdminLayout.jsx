@@ -4,6 +4,7 @@ import { usePageTitle } from '../../hooks/usePageTitle.js';
 
 const LINKS = [
   { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/treasury', label: 'Treasury' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/trades', label: 'Trades' },
 ];

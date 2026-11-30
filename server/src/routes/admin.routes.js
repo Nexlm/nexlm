@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import * as admin from '../services/admin.service.js';
 import * as chat from '../services/chat.service.js';
 import * as trades from '../services/trade.service.js';
+import { getTreasury } from '../services/treasury.service.js';
 import { kycDecisionBody, listTradesQuery, listUsersQuery, updateUserStatusBody } from '../validators/admin.js';
 import { idParams } from '../validators/common.js';
 
@@ -15,6 +16,13 @@ router.get(
   '/overview',
   asyncHandler(async (_req, res) => {
     res.json(await admin.getOverview());
+  }),
+);
+
+router.get(
+  '/treasury',
+  asyncHandler(async (_req, res) => {
+    res.json(await getTreasury());
   }),
 );
 

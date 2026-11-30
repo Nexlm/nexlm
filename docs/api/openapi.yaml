@@ -160,6 +160,8 @@ paths:
 
   /api/admin/overview:
     $ref: './paths/admin.yaml#/overview'
+  /api/admin/treasury:
+    $ref: './paths/admin.yaml#/treasury'
   /api/admin/users:
     $ref: './paths/admin.yaml#/users'
   /api/admin/users/{id}:

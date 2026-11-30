@@ -1,4 +1,57 @@
 # Admin paths, referenced from ../openapi.yaml. Every one requires role ADMIN.
+treasury:
+  get:
+    tags: [Admin]
+    summary: Platform account and live escrow balances
+    description: >
+      Reads the platform account and every escrow account that should hold XLM
+      (ESCROW_LOCKED, PAID, RELEASING, REFUNDING) from Horizon and compares the
+      on-chain balance with the trade amount. Health is OK, SHORT, MISSING,
+      SETTLING or UNKNOWN (Horizon unreachable). Shows at most 200 escrows.
+    responses:
+      '200':
+        description: Treasury snapshot
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                network: { type: string, enum: [testnet, public] }
+                platform:
+                  type: object
+                  properties:
+                    publicKey: { type: string }
+                    explorerUrl: { type: string, format: uri }
+                    exists: { type: boolean, nullable: true }
+                    balance: { type: string, nullable: true, description: Null when Horizon is unreachable. }
+                    minBalance: { type: string }
+                    low: { type: boolean, nullable: true }
+                    unreachable: { type: boolean }
+                totals:
+                  type: object
+                  properties:
+                    activeEscrows: { type: integer }
+                    pendingEscrow: { type: integer }
+                    expectedXlm: { $ref: '../openapi.yaml#/components/schemas/XlmAmount' }
+                    onChainXlm: { $ref: '../openapi.yaml#/components/schemas/XlmAmount' }
+                    issues: { type: integer, description: Escrows that are SHORT or MISSING. }
+                    truncated: { type: boolean }
+                escrows:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tradeId: { type: string }
+                      status: { type: string }
+                      expectedXlm: { $ref: '../openapi.yaml#/components/schemas/XlmAmount' }
+                      onChainXlm: { type: string, nullable: true }
+                      health: { type: string, enum: [OK, SHORT, MISSING, SETTLING, UNKNOWN] }
+                      escrowPublicKey: { type: string }
+                      explorerUrl: { type: string, format: uri }
+                checkedAt: { type: string, format: date-time }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
 overview:
   get:
     tags: [Admin]

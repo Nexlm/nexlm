@@ -43,6 +43,9 @@ const schema = z.object({
 
   // Protects GET /api/cron/tick. Vercel Cron sends it as a bearer token.
   CRON_SECRET: z.string().min(16).optional(),
+
+  // The admin treasury page warns when the platform account drops below this.
+  PLATFORM_MIN_BALANCE_XLM: z.coerce.number().nonnegative().default(5),
 });
 
 /**
