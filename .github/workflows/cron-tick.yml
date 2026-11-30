@@ -1,0 +1,36 @@
+name: Cron tick
+
+# Vercel's Hobby plan only allows a daily cron, but trades have a 15-minute
+# payment window. This pings the API's cron endpoint every 5 minutes so expired
+# trades are auto-refunded and uncertain Stellar outcomes are reconciled on time,
+# even when nobody is using the app. GitHub may delay scheduled runs by a few
+# minutes under load; incoming API traffic also settles due work.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Run due jobs
+        env:
+          API_URL: ${{ vars.API_URL || 'https://nexlm-server.vercel.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Set the CRON_SECRET repository secret (same value as on Vercel)."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$API_URL/api/cron/tick"
