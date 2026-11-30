@@ -6,6 +6,8 @@ import * as admin from '../services/admin.service.js';
 import * as chat from '../services/chat.service.js';
 import * as trades from '../services/trade.service.js';
 import { getTreasury } from '../services/treasury.service.js';
+import { listWaitlist } from '../services/waitlist.service.js';
+import { listWaitlistQuery } from '../validators/waitlist.js';
 import { kycDecisionBody, listTradesQuery, listUsersQuery, updateUserStatusBody } from '../validators/admin.js';
 import { idParams } from '../validators/common.js';
 
@@ -23,6 +25,14 @@ router.get(
   '/treasury',
   asyncHandler(async (_req, res) => {
     res.json(await getTreasury());
+  }),
+);
+
+router.get(
+  '/waitlist',
+  validate({ query: listWaitlistQuery }),
+  asyncHandler(async (req, res) => {
+    res.json(await listWaitlist(req.valid.query));
   }),
 );
 

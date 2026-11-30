@@ -26,7 +26,7 @@ const adminUserSelect = {
 export async function getOverview() {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-  const [users, verifiedUsers, pendingKyc, activeTrades, completed30d, cancelled30d, volume30d, activeOrders] =
+  const [users, verifiedUsers, pendingKyc, activeTrades, completed30d, cancelled30d, volume30d, activeOrders, waitlist] =
     await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { kycStatus: 'VERIFIED' } }),
@@ -39,6 +39,7 @@ export async function getOverview() {
         _sum: { ngnAmount: true, xlmAmount: true },
       }),
       prisma.order.count({ where: { status: 'ACTIVE', expiresAt: { gt: new Date() } } }),
+      prisma.waitlistEntry.count(),
     ]);
 
   const closed = completed30d + cancelled30d;
@@ -56,6 +57,7 @@ export async function getOverview() {
       xlm: volume30d._sum.xlmAmount ?? '0',
     },
     activeOrders,
+    waitlist,
   };
 }
 

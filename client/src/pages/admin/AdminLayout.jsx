@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/admin/treasury', label: 'Treasury' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/trades', label: 'Trades' },
+  { to: '/admin/waitlist', label: 'Waitlist' },
 ];
 
 export default function AdminLayout() {

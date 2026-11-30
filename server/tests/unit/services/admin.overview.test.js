@@ -6,6 +6,7 @@ vi.mock('../../../src/lib/prisma.js', () => ({
     trade: { count: vi.fn(), aggregate: vi.fn(), findMany: vi.fn() },
     order: { count: vi.fn(), updateMany: vi.fn() },
     paymentAccount: { findMany: vi.fn() },
+    waitlistEntry: { count: vi.fn() },
   },
 }));
 vi.mock('../../../src/services/reputation.service.js', () => ({ getUserTradeStats: vi.fn() }));
@@ -19,6 +20,7 @@ beforeEach(() => {
   prisma.trade.count.mockResolvedValue(9);
   prisma.trade.aggregate.mockResolvedValue({ _sum: { ngnAmount: '5000000.00', xlmAmount: '3200' } });
   prisma.order.count.mockResolvedValue(14);
+  prisma.waitlistEntry.count.mockResolvedValue(37);
   prisma.trade.findMany.mockResolvedValue([]);
 });
 
@@ -30,6 +32,7 @@ describe('getOverview', () => {
       trades: { active: 9, completed30d: 9, cancelled30d: 9, completionRate30d: 50 },
       volume30d: { ngn: '5000000.00', xlm: '3200' },
       activeOrders: 14,
+      waitlist: 37,
     });
   });
 

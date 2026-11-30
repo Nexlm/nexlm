@@ -59,6 +59,7 @@ export default function AdminOverviewPage() {
             to="/admin/users?kycStatus=PENDING"
             accent={data.users.pendingKyc ? 'text-gold' : undefined}
           />
+          <Stat value={data.waitlist ?? 0} label="waitlist sign-ups" to="/admin/waitlist" />
         </div>
       </section>
     </div>

@@ -50,3 +50,6 @@ export const orderLimiter = rateLimit({
 
 /** General API traffic. */
 export const apiLimiter = rateLimit({ ...base, windowMs: 60_000, limit: 300 });
+
+/** Public waitlist form: a handful of sign-ups per address per hour. */
+export const waitlistLimiter = rateLimit({ ...base, windowMs: 60 * 60_000, limit: 10 });

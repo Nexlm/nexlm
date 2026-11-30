@@ -52,6 +52,38 @@ treasury:
       '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
 
+waitlist:
+  get:
+    tags: [Admin]
+    summary: Early-access sign-ups, newest first
+    description: >
+      Sign-ups arrive from the marketing site through the public
+      `POST /api/waitlist` endpoint (`{ email, role }`, role buyer, seller or
+      trader; open CORS; 10 per IP per hour; always answers 201 `{ ok: true }`).
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: A page of sign-ups
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      email: { type: string, format: email }
+                      role: { type: string, enum: [BUYER, SELLER, TRADER] }
+                      createdAt: { type: string, format: date-time }
+                pagination: { $ref: '../openapi.yaml#/components/schemas/Pagination' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
 overview:
   get:
     tags: [Admin]

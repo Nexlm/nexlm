@@ -25,6 +25,7 @@ import { toast } from './store/toastStore.js';
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
 const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage.jsx'));
 const AdminTreasuryPage = lazy(() => import('./pages/admin/AdminTreasuryPage.jsx'));
+const AdminWaitlistPage = lazy(() => import('./pages/admin/AdminWaitlistPage.jsx'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage.jsx'));
 const AdminUserDetailPage = lazy(() => import('./pages/admin/AdminUserDetailPage.jsx'));
 const AdminTradesPage = lazy(() => import('./pages/admin/AdminTradesPage.jsx'));
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="treasury" element={<AdminTreasuryPage />} />
+                <Route path="waitlist" element={<AdminWaitlistPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="users/:id" element={<AdminUserDetailPage />} />
                 <Route path="trades" element={<AdminTradesPage />} />

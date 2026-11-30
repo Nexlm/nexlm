@@ -162,6 +162,8 @@ paths:
     $ref: './paths/admin.yaml#/overview'
   /api/admin/treasury:
     $ref: './paths/admin.yaml#/treasury'
+  /api/admin/waitlist:
+    $ref: './paths/admin.yaml#/waitlist'
   /api/admin/users:
     $ref: './paths/admin.yaml#/users'
   /api/admin/users/{id}:

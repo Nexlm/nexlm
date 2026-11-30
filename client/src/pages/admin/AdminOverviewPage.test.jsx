@@ -13,6 +13,7 @@ const overview = (overrides = {}) => ({
   trades: { active: 4, completed30d: 56, cancelled30d: 4, completionRate30d: 93.3 },
   volume30d: { ngn: '5000000.00', xlm: '3200' },
   activeOrders: 14,
+  waitlist: 37,
   ...overrides,
 });
 

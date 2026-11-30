@@ -12,6 +12,7 @@ import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import apiRoutes from './routes/index.js';
+import waitlistRoutes from './routes/waitlist.routes.js';
 import { UPLOAD_DIR } from './services/upload.service.js';
 
 // Lets an operator confirm which build answered a request.
@@ -26,6 +27,9 @@ export function createApp() {
   app.use(requestId);
   // Uploaded images are embedded by the frontend on another origin.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  // The public waitlist accepts posts from the marketing site, so it gets its
+  // own open CORS policy and is mounted before the credentialed one.
+  app.use('/api/waitlist', express.json({ limit: '2kb' }), waitlistRoutes);
   app.use(cors({ origin: env.clientOrigins, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   if (!env.isTest) app.use(morgan(env.isProduction ? 'combined' : 'dev'));
