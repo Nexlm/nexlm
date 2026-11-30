@@ -36,7 +36,7 @@ describe('Navbar for visitors', () => {
 
   it('says which Stellar network the app is on', () => {
     renderNav();
-    expect(screen.getByText('Stellar testnet')).toBeInTheDocument();
+    expect(screen.getByText('Stellar mainnet')).toBeInTheDocument();
   });
 });
 

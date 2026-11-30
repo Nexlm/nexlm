@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { STELLAR_NETWORK } from '../../lib/config.js';
 import { useAuthStore, useIsAdmin } from '../../store/authStore.js';
 import { Avatar } from '../common/TraderBadge.jsx';
 import { ConnectionStatus } from './ConnectionStatus.jsx';
@@ -64,7 +65,9 @@ export function Navbar() {
 
         <div className="hidden items-center gap-2 md:flex">
           <span className="mr-2 hidden items-center gap-3 lg:flex">
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-moss">Stellar testnet</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-moss">
+              {STELLAR_NETWORK === 'testnet' ? 'Stellar testnet' : 'Stellar mainnet'}
+            </span>
             {user && <ConnectionStatus />}
           </span>
           {user ? (
