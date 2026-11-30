@@ -25,7 +25,7 @@ describe('constants', () => {
 
   it('keeps active and terminal trade statuses disjoint', () => {
     expect(TRADE_ACTIVE_STATUSES.filter((s) => TRADE_TERMINAL_STATUSES.includes(s))).toEqual([]);
-    expect(TRADE_ACTIVE_STATUSES.length + TRADE_TERMINAL_STATUSES.length).toBe(7);
+    expect(TRADE_ACTIVE_STATUSES.length + TRADE_TERMINAL_STATUSES.length).toBe(8);
   });
 
   it('only allows image types the sniffer can detect', () => {

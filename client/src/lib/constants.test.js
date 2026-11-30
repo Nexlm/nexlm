@@ -28,6 +28,7 @@ describe('status maps', () => {
       'PENDING_ESCROW',
       'ESCROW_LOCKED',
       'PAID',
+      'DISPUTED',
       'RELEASING',
       'REFUNDING',
       'COMPLETED',
@@ -47,6 +48,6 @@ describe('status maps', () => {
   it('has a label for every payment method and cancel reason', () => {
     expect(PAYMENT_METHODS).toHaveLength(5);
     expect(PAYMENT_METHODS.every((m) => m.label && m.value)).toBe(true);
-    expect(Object.keys(CANCEL_REASONS)).toEqual(['BUYER_CANCELLED', 'PAYMENT_TIMEOUT', 'ESCROW_FAILED']);
+    expect(Object.keys(CANCEL_REASONS)).toEqual(['BUYER_CANCELLED', 'PAYMENT_TIMEOUT', 'ESCROW_FAILED', 'DISPUTE_REFUNDED']);
   });
 });

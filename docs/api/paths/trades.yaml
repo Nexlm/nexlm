@@ -175,6 +175,39 @@ cancel:
             schema: { $ref: '../openapi.yaml#/components/schemas/Error' }
       '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
 
+dispute:
+  post:
+    tags: [Trades]
+    summary: Buyer or seller asks an admin to step in
+    description: >
+      Only after the buyer has marked the trade paid (`PAID`). The trade moves to
+      `DISPUTED`: the XLM stays in escrow, the trade is never auto-cancelled, and
+      the seller can still release. Both parties and every admin are emailed.
+    parameters:
+      - { $ref: '../openapi.yaml#/components/parameters/Id' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason: { type: string, minLength: 10, maxLength: 500 }
+    responses:
+      '200':
+        description: Trade is now DISPUTED
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/TradeDetails' }
+      '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+      '403':
+        description: Not a party to this trade
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/Error' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
 messages:
   get:
     tags: [Trades]

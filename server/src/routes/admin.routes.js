@@ -8,7 +8,13 @@ import * as trades from '../services/trade.service.js';
 import { getTreasury } from '../services/treasury.service.js';
 import { listWaitlist } from '../services/waitlist.service.js';
 import { listWaitlistQuery } from '../validators/waitlist.js';
-import { kycDecisionBody, listTradesQuery, listUsersQuery, updateUserStatusBody } from '../validators/admin.js';
+import {
+  kycDecisionBody,
+  listTradesQuery,
+  listUsersQuery,
+  resolveDisputeBody,
+  updateUserStatusBody,
+} from '../validators/admin.js';
 import { idParams } from '../validators/common.js';
 
 const router = Router();
@@ -80,6 +86,19 @@ router.get(
   '/trades/:id',
   validate({ params: idParams }),
   asyncHandler(async (req, res) => {
+    const [trade, messages] = await Promise.all([
+      trades.getTradeDetails(req.user, req.valid.params.id),
+      chat.listMessages(req.user, req.valid.params.id),
+    ]);
+    res.json({ ...trade, messages });
+  }),
+);
+
+router.post(
+  '/trades/:id/resolve',
+  validate({ params: idParams, body: resolveDisputeBody }),
+  asyncHandler(async (req, res) => {
+    await trades.resolveDispute(req.user, req.valid.params.id, req.valid.body);
     const [trade, messages] = await Promise.all([
       trades.getTradeDetails(req.user, req.valid.params.id),
       chat.listMessages(req.user, req.valid.params.id),

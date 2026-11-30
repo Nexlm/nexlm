@@ -130,3 +130,61 @@ describe('AdminTradeDetailPage', () => {
     expect(await screen.findByText('250 XLM')).toBeInTheDocument();
   });
 });
+
+describe('AdminTradeDetailPage disputes', () => {
+  const disputed = (overrides = {}) =>
+    trade({
+      status: 'DISPUTED',
+      completedAt: null,
+      links: { escrow: 'https://stellar.expert/explorer/testnet/tx/lockhash', release: null, refund: null },
+      disputedAt: '2026-09-01T12:20:00Z',
+      disputedById: 'buyer',
+      disputeReason: 'I paid via OPay but the seller went quiet',
+      ...overrides,
+    });
+
+  beforeEach(() => {
+    api.get.mockImplementation((path) =>
+      path === '/admin/trades/trd_1' ? Promise.resolve(disputed()) : Promise.resolve({ items: [] }),
+    );
+  });
+
+  it('shows who opened the dispute and why', async () => {
+    renderPage();
+    expect(await screen.findByText(/Buyer opened a dispute/)).toBeInTheDocument();
+    expect(screen.getByText(/I paid via OPay but the seller went quiet/)).toBeInTheDocument();
+  });
+
+  it('releases to the buyer with a required note', async () => {
+    api.post.mockResolvedValue(disputed({ status: 'COMPLETED', resolution: 'RELEASED_TO_BUYER', resolutionNote: 'OPay receipt matches' }));
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Release to buyer' }));
+    const confirm = screen.getByRole('button', { name: /Release to buyer · 250 XLM/ });
+    expect(confirm).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('Reason for the decision'), 'OPay receipt matches');
+    await userEvent.click(confirm);
+
+    expect(api.post).toHaveBeenCalledWith('/admin/trades/trd_1/resolve', { outcome: 'RELEASE', note: 'OPay receipt matches' });
+    expect(await screen.findByText('Released to the buyer')).toBeInTheDocument();
+  });
+
+  it('can refund the seller instead', async () => {
+    api.post.mockResolvedValue(disputed({ status: 'CANCELLED', resolution: 'REFUNDED_TO_SELLER', resolutionNote: 'No payment found' }));
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Refund seller' }));
+    await userEvent.type(screen.getByLabelText('Reason for the decision'), 'No payment found in statement');
+    await userEvent.click(screen.getByRole('button', { name: /Refund seller · 250 XLM/ }));
+
+    expect(api.post).toHaveBeenCalledWith('/admin/trades/trd_1/resolve', { outcome: 'REFUND', note: 'No payment found in statement' });
+  });
+
+  it('shows no dispute panel on undisputed trades', async () => {
+    api.get.mockImplementation((path) => (path === '/admin/trades/trd_1' ? Promise.resolve(trade()) : Promise.resolve({ items: [] })));
+    renderPage();
+    await screen.findByText('250 XLM');
+    expect(screen.queryByRole('button', { name: 'Release to buyer' })).not.toBeInTheDocument();
+  });
+});

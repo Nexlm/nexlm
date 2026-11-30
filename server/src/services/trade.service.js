@@ -19,7 +19,7 @@ import {
   releaseEscrow,
 } from '../stellar/escrow.js';
 import { getXlmBalance } from '../stellar/wallet.js';
-import { emailTradeUpdate } from './tradeEmails.service.js';
+import { emailAdminsAboutDispute, emailTradeUpdate } from './tradeEmails.service.js';
 import {
   assertCanAct,
   availableActions,
@@ -413,6 +413,66 @@ export async function cancelTrade(user, tradeId) {
     reason: 'BUYER_CANCELLED',
     message: 'The buyer cancelled the trade. Escrowed XLM has been returned to the seller.',
   });
+}
+
+/**
+ * Either party asks an admin to step in after the buyer has marked the trade
+ * paid. The XLM stays locked; the trade is never auto-cancelled while disputed,
+ * and the seller can still release voluntarily.
+ */
+export async function disputeTrade(user, tradeId, { reason }) {
+  const trade = await loadTrade(tradeId);
+  const role = assertCanAct(trade, 'DISPUTE', user.id);
+
+  const result = await prisma.trade.updateMany({
+    where: { id: tradeId, status: 'PAID' },
+    data: { status: 'DISPUTED', disputedAt: new Date(), disputedById: user.id, disputeReason: reason },
+  });
+  if (result.count === 0) throw conflict('This trade just changed. Refresh and try again.');
+
+  await postSystemMessage(
+    tradeId,
+    `The ${role.toLowerCase()} opened a dispute: "${reason}" The XLM stays locked in escrow while a Nexlm admin reviews this chat and the payment proof. Please post any evidence here. The seller can still release at any time.`,
+  );
+
+  const updated = await loadTrade(tradeId);
+  notifyParties(updated);
+  await emailTradeUpdate(updated);
+  await emailAdminsAboutDispute(updated);
+  return updated;
+}
+
+/**
+ * An admin settles a dispute by releasing the escrow to the buyer or refunding
+ * the seller. The decision and note are stored on the trade and posted to chat.
+ */
+export async function resolveDispute(admin, tradeId, { outcome, note }) {
+  const trade = await loadTrade(tradeId);
+  if (trade.status !== 'DISPUTED') throw conflict('Only a disputed trade can be resolved');
+
+  const resolution = outcome === 'RELEASE' ? 'RELEASED_TO_BUYER' : 'REFUNDED_TO_SELLER';
+  await prisma.trade.update({
+    where: { id: tradeId },
+    data: { resolution, resolutionNote: note, resolvedById: admin.id },
+  });
+
+  if (outcome === 'RELEASE') {
+    await executeRelease(trade);
+  } else {
+    await executeRefund(trade, {
+      reason: 'DISPUTE_REFUNDED',
+      message: 'After reviewing the dispute, a Nexlm admin returned the escrowed XLM to the seller.',
+      reopen: false,
+    });
+  }
+
+  await prisma.trade.update({ where: { id: tradeId }, data: { resolvedAt: new Date() } });
+  await postSystemMessage(
+    tradeId,
+    `Dispute resolved by a Nexlm admin in the ${outcome === 'RELEASE' ? "buyer's" : "seller's"} favour. Reason: ${note}`,
+  );
+  logger.info('Dispute resolved', { tradeId, adminId: admin.id, resolution });
+  return loadTrade(tradeId);
 }
 
 /** Called by the scheduler for trades whose payment window elapsed without payment. */

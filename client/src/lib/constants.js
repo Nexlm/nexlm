@@ -13,6 +13,7 @@ export const TRADE_STATUS = {
   PENDING_ESCROW: { label: 'Locking escrow', tone: 'gold' },
   ESCROW_LOCKED: { label: 'Awaiting payment', tone: 'gold' },
   PAID: { label: 'Paid · awaiting release', tone: 'frost' },
+  DISPUTED: { label: 'Disputed · under review', tone: 'ember' },
   RELEASING: { label: 'Releasing XLM', tone: 'frost' },
   REFUNDING: { label: 'Refunding seller', tone: 'frost' },
   COMPLETED: { label: 'Completed', tone: 'mint' },
@@ -43,4 +44,5 @@ export const CANCEL_REASONS = {
   BUYER_CANCELLED: 'Cancelled by buyer',
   PAYMENT_TIMEOUT: 'Payment window expired',
   ESCROW_FAILED: 'Escrow could not be funded',
+  DISPUTE_REFUNDED: 'Refunded to the seller after a dispute review',
 };

@@ -27,7 +27,7 @@ describe('StatusBadge', () => {
   });
 
   it('shows the raw status when the API sends something new', () => {
-    render(<StatusBadge map={TRADE_STATUS} status="DISPUTED" />);
-    expect(screen.getByText('DISPUTED')).toBeInTheDocument();
+    render(<StatusBadge map={TRADE_STATUS} status="FROZEN" />);
+    expect(screen.getByText('FROZEN')).toBeInTheDocument();
   });
 });

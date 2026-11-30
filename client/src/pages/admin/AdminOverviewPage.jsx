@@ -45,6 +45,12 @@ export default function AdminOverviewPage() {
           <Stat value={data.trades.active} label="trades in progress" to="/admin/trades" accent={data.trades.active ? 'text-gold' : undefined} />
           <Stat value={data.trades.cancelled30d} label="cancelled trades" />
           <Stat value={data.activeOrders} label="active orders on the market" />
+          <Stat
+            value={data.trades.disputed ?? 0}
+            label="open disputes"
+            to="/admin/trades"
+            accent={data.trades.disputed ? 'text-ember' : undefined}
+          />
         </div>
       </section>
 

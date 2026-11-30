@@ -1,16 +1,137 @@
 import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { TraderBadge } from '../../components/common/TraderBadge.jsx';
 import { TradeChat } from '../../components/trade/TradeChat.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { ErrorState, PageLoader } from '../../components/ui/Feedback.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { Alert, ErrorState, PageLoader } from '../../components/ui/Feedback.jsx';
+import { Textarea } from '../../components/ui/Field.jsx';
+import { Modal } from '../../components/ui/Modal.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useLiveRefresh, useSocket, useSocketEvent } from '../../hooks/useSocket.js';
 import { api } from '../../lib/api.js';
 import { CANCEL_REASONS, paymentMethodLabel, TRADE_STATUS } from '../../lib/constants.js';
 import { formatDateTime, formatNgn, formatXlm } from '../../lib/format.js';
 import { useAuthStore } from '../../store/authStore.js';
+import { toast } from '../../store/toastStore.js';
+
+const MIN_NOTE = 10;
+
+const OUTCOMES = {
+  RELEASE: {
+    title: 'Release the XLM to the buyer',
+    button: 'Release to buyer',
+    variant: 'gold',
+    explain: 'The buyer proved they paid. The escrowed XLM goes to the buyer and the trade completes.',
+  },
+  REFUND: {
+    title: 'Refund the XLM to the seller',
+    button: 'Refund seller',
+    variant: 'danger',
+    explain: 'The buyer did not pay in full. The escrowed XLM goes back to the seller and the trade is cancelled.',
+  },
+};
+
+const RESOLUTION_LABELS = {
+  RELEASED_TO_BUYER: 'Released to the buyer',
+  REFUNDED_TO_SELLER: 'Refunded to the seller',
+};
+
+/** Dispute details, and the release/refund decision while it's open. */
+function DisputePanel({ trade, onResolved }) {
+  const [outcome, setOutcome] = useState(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!trade.disputedAt) return null;
+  const openedBy = trade.disputedById === trade.buyerId ? 'Buyer' : 'Seller';
+  const open = trade.status === 'DISPUTED';
+
+  async function resolve() {
+    setBusy(true);
+    try {
+      const updated = await api.post(`/admin/trades/${trade.id}/resolve`, { outcome, note: note.trim() });
+      onResolved(updated);
+      toast.success(outcome === 'RELEASE' ? 'XLM released to the buyer.' : 'XLM refunded to the seller.');
+      setOutcome(null);
+      setNote('');
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card space-y-4 p-6">
+      <p className="eyebrow">Dispute</p>
+      <Alert tone={open ? 'warning' : 'info'} title={`${openedBy} opened a dispute · ${formatDateTime(trade.disputedAt)}`}>
+        &ldquo;{trade.disputeReason}&rdquo;
+      </Alert>
+
+      {trade.resolution && (
+        <dl className="border-t border-line">
+          <Row label="Decision">{RESOLUTION_LABELS[trade.resolution]}</Row>
+          <Row label="Note">{trade.resolutionNote}</Row>
+          {trade.resolvedAt && (
+            <Row label="Resolved">
+              <span className="num">{formatDateTime(trade.resolvedAt)}</span>
+            </Row>
+          )}
+        </dl>
+      )}
+
+      {open && (
+        <>
+          <p className="text-sm text-soft">
+            Read the chat and payment proof, check the seller&apos;s account details below, then decide. This moves real XLM and
+            cannot be undone.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {Object.entries(OUTCOMES).map(([key, o]) => (
+              <Button key={key} variant={o.variant} onClick={() => setOutcome(key)}>
+                {o.button}
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <Modal
+        open={Boolean(outcome)}
+        onClose={() => setOutcome(null)}
+        title={outcome ? OUTCOMES[outcome].title : ''}
+        footer={
+          outcome && (
+            <>
+              <Button variant="secondary" onClick={() => setOutcome(null)}>
+                Back
+              </Button>
+              <Button variant={OUTCOMES[outcome].variant} loading={busy} disabled={note.trim().length < MIN_NOTE} onClick={resolve}>
+                {OUTCOMES[outcome].button} · {formatXlm(trade.xlmAmount)}
+              </Button>
+            </>
+          )
+        }
+      >
+        {outcome && (
+          <div className="space-y-4 text-sm text-soft">
+            <p>{OUTCOMES[outcome].explain}</p>
+            <Textarea
+              label="Reason for the decision"
+              hint={`At least ${MIN_NOTE} characters. Both parties see this in the trade chat.`}
+              rows={3}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        )}
+      </Modal>
+    </section>
+  );
+}
 
 function Row({ label, children }) {
   return (
@@ -25,7 +146,7 @@ export default function AdminTradeDetailPage() {
   const { id } = useParams();
   const admin = useAuthStore((s) => s.user);
   const socket = useSocket();
-  const { data: trade, loading, error, reload } = useApi(() => api.get(`/admin/trades/${id}`), [id]);
+  const { data: trade, loading, error, reload, setData } = useApi(() => api.get(`/admin/trades/${id}`), [id]);
 
   useEffect(() => {
     if (!socket) return undefined;
@@ -104,6 +225,8 @@ export default function AdminTradeDetailPage() {
               </div>
             )}
           </section>
+
+          <DisputePanel trade={trade} onResolved={setData} />
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="card p-5">

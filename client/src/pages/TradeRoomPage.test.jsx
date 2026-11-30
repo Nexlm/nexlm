@@ -196,3 +196,46 @@ describe('TradeRoomPage when the trade is closed', () => {
     expect(screen.queryByText('Send exactly this amount')).not.toBeInTheDocument();
   });
 });
+
+describe('TradeRoomPage disputes', () => {
+  const paid = (overrides = {}) => trade({ status: 'PAID', actions: ['DISPUTE'], ...overrides });
+
+  beforeEach(() => {
+    api.get.mockImplementation((path) => (path === '/trades/trd_1' ? Promise.resolve(paid()) : Promise.resolve({ items: [] })));
+  });
+
+  it('lets a party open a dispute with a reason', async () => {
+    api.post.mockResolvedValue(paid({ status: 'DISPUTED', actions: [], disputeReason: 'Seller is not releasing after payment' }));
+    renderRoom();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Raise a dispute' }));
+    const open = screen.getByRole('button', { name: 'Open dispute' });
+    expect(open).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('What went wrong?'), '  Seller is not releasing after payment  ');
+    await userEvent.click(open);
+
+    expect(api.post).toHaveBeenCalledWith('/trades/trd_1/dispute', { reason: 'Seller is not releasing after payment' });
+    await waitFor(() => expect(useToastStore.getState().toasts[0].message).toMatch(/Dispute opened/));
+  });
+
+  it('needs a real reason before opening', async () => {
+    renderRoom();
+    await userEvent.click(await screen.findByRole('button', { name: 'Raise a dispute' }));
+    await userEvent.type(screen.getByLabelText('What went wrong?'), 'bad');
+    expect(screen.getByRole('button', { name: 'Open dispute' })).toBeDisabled();
+  });
+
+  it('explains what happens while an admin reviews it', async () => {
+    api.get.mockImplementation((path) =>
+      path === '/trades/trd_1'
+        ? Promise.resolve(paid({ status: 'DISPUTED', actions: [], disputeReason: 'No money arrived' }))
+        : Promise.resolve({ items: [] }),
+    );
+    renderRoom();
+
+    expect(await screen.findByText('A Nexlm admin is reviewing this trade')).toBeInTheDocument();
+    expect(screen.getByText(/No money arrived/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Raise a dispute' })).not.toBeInTheDocument();
+  });
+});

@@ -13,6 +13,7 @@ const CANCEL_REASONS = {
   PAYMENT_TIMEOUT: 'The payment window ran out before the buyer marked the order as paid.',
   BUYER_CANCELLED: 'The buyer cancelled the trade.',
   SELLER_CANCELLED: 'The seller cancelled the trade.',
+  DISPUTE_REFUNDED: 'A Nexlm admin reviewed the dispute and returned the XLM to the seller.',
 };
 
 /**
@@ -61,6 +62,19 @@ export function tradeEmailsFor(trade) {
         },
       };
 
+    case 'DISPUTED': {
+      const opener = trade.disputedById === trade.buyerId ? 'The buyer' : 'The seller';
+      const body = [
+        `${opener} opened a dispute: "${trade.disputeReason}"`,
+        `The ${amount} stays locked in escrow while a Nexlm admin reviews the trade chat and payment proof. Post any evidence (receipts, bank screenshots) in the trade chat.`,
+        ref,
+      ];
+      return {
+        buyer: { subject: 'A dispute was opened on your trade', heading: 'Dispute opened', paragraphs: body },
+        seller: { subject: 'A dispute was opened on your trade', heading: 'Dispute opened', paragraphs: body },
+      };
+    }
+
     case 'COMPLETED':
       return {
         buyer: {
@@ -102,6 +116,29 @@ function withTimeout(promise) {
     timer = setTimeout(() => reject(new Error('Email send timed out')), SEND_TIMEOUT_MS);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Tells every admin a dispute needs review. Never throws. */
+export async function emailAdminsAboutDispute(trade) {
+  try {
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { email: true } });
+    const email = {
+      subject: `Dispute to review: ${xlm(trade.xlmAmount)} for ${ngn(trade.ngnAmount)}`,
+      heading: 'A trade needs your review',
+      paragraphs: [
+        `${trade.disputedById === trade.buyerId ? 'The buyer' : 'The seller'} disputed trade ${trade.id}: "${trade.disputeReason}"`,
+        'Review the chat and payment proof, then release to the buyer or refund the seller from the admin trade page.',
+      ],
+      tradeId: trade.id,
+      path: `/admin/trades/${trade.id}`,
+    };
+    const results = await Promise.allSettled(admins.map((a) => withTimeout(sendTradeUpdateEmail(a.email, email))));
+    for (const r of results) {
+      if (r.status === 'rejected') logger.warn('Dispute admin email failed', { err: r.reason, tradeId: trade.id });
+    }
+  } catch (err) {
+    logger.warn('Dispute admin emails skipped', { err, tradeId: trade?.id });
+  }
 }
 
 /**

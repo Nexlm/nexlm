@@ -46,8 +46,8 @@ const escapeHtml = (value) =>
  * A trade update: a heading, a few short paragraphs and a button back to the
  * trade room. Paragraphs are plain text and escaped here.
  */
-export function sendTradeUpdateEmail(to, { subject, heading, paragraphs, tradeId }) {
-  const link = appUrl(`/trades/${tradeId}`);
+export function sendTradeUpdateEmail(to, { subject, heading, paragraphs, tradeId, path = `/trades/${tradeId}` }) {
+  const link = appUrl(path);
   return sendMail({
     to,
     subject,

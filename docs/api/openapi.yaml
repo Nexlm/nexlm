@@ -132,6 +132,8 @@ paths:
     $ref: './paths/trades.yaml#/release'
   /api/trades/{id}/cancel:
     $ref: './paths/trades.yaml#/cancel'
+  /api/trades/{id}/dispute:
+    $ref: './paths/trades.yaml#/dispute'
   /api/trades/{id}/messages:
     $ref: './paths/trades.yaml#/messages'
 
@@ -176,6 +178,8 @@ paths:
     $ref: './paths/admin.yaml#/trades'
   /api/admin/trades/{id}:
     $ref: './paths/admin.yaml#/tradeById'
+  /api/admin/trades/{id}/resolve:
+    $ref: './paths/admin.yaml#/resolveDispute'
 
 components:
   securitySchemes:
@@ -436,4 +440,4 @@ components:
 
     TradeStatus:
       type: string
-      enum: [PENDING_ESCROW, ESCROW_LOCKED, PAID, RELEASING, REFUNDING, COMPLETED, CANCELLED]
+      enum: [PENDING_ESCROW, ESCROW_LOCKED, PAID, DISPUTED, RELEASING, REFUNDING, COMPLETED, CANCELLED]

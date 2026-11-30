@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { explorerAccountUrl, horizon, isNotFound, platformKeypair } from '../stellar/client.js';
 
 /** Trade states whose XLM should be sitting in an on-chain escrow account. */
-export const ESCROWED_STATUSES = ['ESCROW_LOCKED', 'PAID', 'RELEASING', 'REFUNDING'];
+export const ESCROWED_STATUSES = ['ESCROW_LOCKED', 'PAID', 'DISPUTED', 'RELEASING', 'REFUNDING'];
 
 /** States where the escrow account is being closed, so it may already be gone. */
 const SETTLING_STATUSES = ['RELEASING', 'REFUNDING'];

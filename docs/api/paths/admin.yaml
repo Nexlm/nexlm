@@ -265,6 +265,37 @@ trades:
                 pagination: { $ref: '../openapi.yaml#/components/schemas/Pagination' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
 
+resolveDispute:
+  post:
+    tags: [Admin]
+    summary: Settle a disputed trade
+    description: >
+      `RELEASE` sends the escrowed XLM to the buyer (trade COMPLETED); `REFUND`
+      returns it to the seller (trade CANCELLED, reason DISPUTE_REFUNDED). The
+      outcome, note and admin are stored on the trade and posted to its chat.
+    parameters:
+      - { $ref: '../openapi.yaml#/components/parameters/Id' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [outcome, note]
+            properties:
+              outcome: { type: string, enum: [RELEASE, REFUND] }
+              note: { type: string, minLength: 10, maxLength: 1000 }
+    responses:
+      '200':
+        description: The settled trade with its messages
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/TradeDetails' }
+      '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
 tradeById:
   get:
     tags: [Admin]

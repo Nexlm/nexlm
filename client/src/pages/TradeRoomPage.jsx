@@ -10,6 +10,7 @@ import { StatusBadge } from '../components/ui/Badge.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { CopyButton } from '../components/ui/CopyButton.jsx';
 import { ErrorState, PageLoader } from '../components/ui/Feedback.jsx';
+import { Textarea } from '../components/ui/Field.jsx';
 import { Modal } from '../components/ui/Modal.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
@@ -20,7 +21,8 @@ import { formatDateTime, formatNgn, formatXlm, shortAddress } from '../lib/forma
 import { useAuthStore } from '../store/authStore.js';
 import { toast } from '../store/toastStore.js';
 
-const ACTION_PATHS = { MARK_PAID: 'paid', RELEASE: 'release', CANCEL: 'cancel' };
+const ACTION_PATHS = { MARK_PAID: 'paid', RELEASE: 'release', CANCEL: 'cancel', DISPUTE: 'dispute' };
+const MIN_DISPUTE_REASON = 10;
 
 function Fact({ label, children, className }) {
   return (
@@ -39,6 +41,7 @@ export default function TradeRoomPage() {
   const [confirming, setConfirming] = useState(null);
   const [busy, setBusy] = useState(false);
   const [received, setReceived] = useState(false);
+  const [disputeReason, setDisputeReason] = useState('');
 
   usePageTitle(trade ? `${trade.role === 'BUYER' ? 'Buying' : 'Selling'} ${trade.xlmAmount} XLM` : 'Trade');
 
@@ -58,18 +61,21 @@ export default function TradeRoomPage() {
   });
   useLiveRefresh(() => reload({ silent: true }), 4000);
 
-  async function runAction(action) {
+  async function runAction(action, body) {
     setBusy(true);
     try {
-      const updated = await api.post(`/trades/${id}/${ACTION_PATHS[action]}`);
+      const path = `/trades/${id}/${ACTION_PATHS[action]}`;
+      const updated = await (body ? api.post(path, body) : api.post(path));
       setData(updated);
       toast.success(
         {
           MARK_PAID: 'Marked as paid. The seller has been notified.',
           RELEASE: 'XLM released to the buyer.',
           CANCEL: 'Trade cancelled. Escrow returned to the seller.',
+          DISPUTE: 'Dispute opened. A Nexlm admin will review the trade.',
         }[action],
       );
+      if (action === 'DISPUTE') setDisputeReason('');
     } catch (err) {
       toast.error(err);
       reload({ silent: true });
@@ -148,7 +154,7 @@ export default function TradeRoomPage() {
             )}
           </section>
 
-          {['ESCROW_LOCKED', 'PAID'].includes(trade.status) && (
+          {['ESCROW_LOCKED', 'PAID', 'DISPUTED'].includes(trade.status) && (
             <section className="card p-5">
               <PaymentDetails account={trade.paymentAccount} amount={trade.ngnAmount} isBuyer={isBuyer} />
             </section>
@@ -169,6 +175,11 @@ export default function TradeRoomPage() {
               {can('CANCEL') && (
                 <Button variant="secondary" size="lg" onClick={() => setConfirming('CANCEL')}>
                   Cancel trade
+                </Button>
+              )}
+              {can('DISPUTE') && (
+                <Button variant="ghost" size="lg" onClick={() => setConfirming('DISPUTE')}>
+                  Raise a dispute
                 </Button>
               )}
             </div>
@@ -266,6 +277,43 @@ export default function TradeRoomPage() {
           The escrowed XLM goes back to the seller. <strong className="text-paper">If you have already sent money, don&apos;t cancel</strong> —
           mark the trade as paid instead.
         </p>
+      </Modal>
+
+      <Modal
+        open={confirming === 'DISPUTE'}
+        onClose={() => setConfirming(null)}
+        title="Ask a Nexlm admin to step in"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirming(null)}>
+              Not now
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy}
+              disabled={disputeReason.trim().length < MIN_DISPUTE_REASON}
+              onClick={() => runAction('DISPUTE', { reason: disputeReason.trim() })}
+            >
+              Open dispute
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 text-sm text-soft">
+          <p>
+            The {formatXlm(trade.xlmAmount)} stays locked in escrow while an admin reviews the chat and payment proof, then either
+            releases it to the buyer or returns it to the seller. Try sorting it out in the chat first.
+          </p>
+          <Textarea
+            label="What went wrong?"
+            hint={`At least ${MIN_DISPUTE_REASON} characters. Add receipts and screenshots in the chat.`}
+            rows={4}
+            maxLength={500}
+            value={disputeReason}
+            onChange={(e) => setDisputeReason(e.target.value)}
+            placeholder={isBuyer ? 'I sent the money at 14:05 but the seller has not released.' : "The buyer marked it paid but nothing has arrived in my account."}
+          />
+        </div>
       </Modal>
     </div>
   );

@@ -104,7 +104,7 @@ describe('getTreasury', () => {
   it('only looks at trades whose XLM should be in escrow', async () => {
     await getTreasury();
     const { where } = prisma.trade.findMany.mock.calls[0][0];
-    expect(where.status.in).toEqual(['ESCROW_LOCKED', 'PAID', 'RELEASING', 'REFUNDING']);
+    expect(where.status.in).toEqual(['ESCROW_LOCKED', 'PAID', 'DISPUTED', 'RELEASING', 'REFUNDING']);
     expect(where.escrowPublicKey).toEqual({ not: null });
   });
 

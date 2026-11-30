@@ -115,7 +115,7 @@ describe('listMyTrades', () => {
   it('filters by scope', async () => {
     await listMyTrades('usr_1', { scope: 'active', page: 1, pageSize: 20 });
     expect(prisma.trade.findMany.mock.calls[0][0].where.status).toEqual({
-      in: ['PENDING_ESCROW', 'ESCROW_LOCKED', 'PAID', 'RELEASING', 'REFUNDING'],
+      in: ['PENDING_ESCROW', 'ESCROW_LOCKED', 'PAID', 'DISPUTED', 'RELEASING', 'REFUNDING'],
     });
 
     await listMyTrades('usr_1', { scope: 'completed', page: 1, pageSize: 20 });

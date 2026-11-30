@@ -5,15 +5,18 @@ import { isPast } from '../lib/time.js';
  * Pure trade state rules — no database or network access, so they can be unit tested.
  *
  *   PENDING_ESCROW ─► ESCROW_LOCKED ─► PAID ─► RELEASING ─► COMPLETED
- *                          │                      ▲
- *                          ├──────────────────────┘ (seller may release early)
- *                          └─► REFUNDING ─► CANCELLED (buyer cancels / window expires)
+ *                          │            │         ▲
+ *                          │            │         ├── (seller may release early, or during a dispute)
+ *                          │            └─► DISPUTED ─► admin: release to buyer / refund seller
+ *                          └─► REFUNDING ─► CANCELLED (buyer cancels / window expires / dispute refund)
  */
 
 export const TRADE_ACTIONS = {
   MARK_PAID: { role: 'BUYER', from: ['ESCROW_LOCKED'], requiresOpenWindow: true },
-  RELEASE: { role: 'SELLER', from: ['ESCROW_LOCKED', 'PAID'] },
+  RELEASE: { role: 'SELLER', from: ['ESCROW_LOCKED', 'PAID', 'DISPUTED'] },
   CANCEL: { role: 'BUYER', from: ['ESCROW_LOCKED'] },
+  // Either side can ask an admin to step in once the buyer says they've paid.
+  DISPUTE: { role: 'ANY', from: ['PAID'] },
 };
 
 export function resolveParties(order, takerId) {
@@ -36,7 +39,7 @@ export function assertCanAct(trade, action, userId, now = new Date()) {
 
   const role = roleOf(trade, userId);
   if (!role) throw forbidden('You are not a party to this trade');
-  if (role !== rule.role) throw forbidden(`Only the ${rule.role.toLowerCase()} can do this`);
+  if (rule.role !== 'ANY' && role !== rule.role) throw forbidden(`Only the ${rule.role.toLowerCase()} can do this`);
   if (!rule.from.includes(trade.status)) {
     throw conflict(`This action is not available while the trade is ${humanStatus(trade.status)}`);
   }
@@ -59,6 +62,7 @@ export function availableActions(trade, userId, now = new Date()) {
 
 /** The status to fall back to when a release/refund never landed on-chain. */
 export function statusBeforeTransition(trade) {
+  if (trade.disputedAt) return 'DISPUTED';
   return trade.paidAt ? 'PAID' : 'ESCROW_LOCKED';
 }
 

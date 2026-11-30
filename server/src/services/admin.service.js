@@ -1,3 +1,4 @@
+import { TRADE_ACTIVE_STATUSES } from '../config/constants.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { paginated, toPrismaPage } from '../lib/pagination.js';
 import { prisma } from '../lib/prisma.js';
@@ -26,12 +27,13 @@ const adminUserSelect = {
 export async function getOverview() {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-  const [users, verifiedUsers, pendingKyc, activeTrades, completed30d, cancelled30d, volume30d, activeOrders, waitlist] =
+  const [users, verifiedUsers, pendingKyc, activeTrades, disputed, completed30d, cancelled30d, volume30d, activeOrders, waitlist] =
     await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { kycStatus: 'VERIFIED' } }),
       prisma.user.count({ where: { kycStatus: 'PENDING' } }),
-      prisma.trade.count({ where: { status: { in: ['PENDING_ESCROW', 'ESCROW_LOCKED', 'PAID', 'RELEASING', 'REFUNDING'] } } }),
+      prisma.trade.count({ where: { status: { in: TRADE_ACTIVE_STATUSES } } }),
+      prisma.trade.count({ where: { status: 'DISPUTED' } }),
       prisma.trade.count({ where: { status: 'COMPLETED', completedAt: { gte: since } } }),
       prisma.trade.count({ where: { status: 'CANCELLED', cancelledAt: { gte: since } } }),
       prisma.trade.aggregate({
@@ -48,6 +50,7 @@ export async function getOverview() {
     users: { total: users, verified: verifiedUsers, pendingKyc },
     trades: {
       active: activeTrades,
+      disputed,
       completed30d,
       cancelled30d,
       completionRate30d: closed ? Math.round((completed30d / closed) * 1000) / 10 : null,

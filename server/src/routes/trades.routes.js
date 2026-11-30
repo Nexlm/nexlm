@@ -8,7 +8,7 @@ import { validate } from '../middleware/validate.js';
 import * as chat from '../services/chat.service.js';
 import * as trades from '../services/trade.service.js';
 import { idParams } from '../validators/common.js';
-import { myTradesQuery, openTradeBody, sendMessageBody } from '../validators/trades.js';
+import { disputeBody, myTradesQuery, openTradeBody, sendMessageBody } from '../validators/trades.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -48,6 +48,15 @@ const action = (fn) =>
 router.post('/:id/paid', validate({ params: idParams }), action(trades.markPaid));
 router.post('/:id/release', validate({ params: idParams }), action(trades.releaseTrade));
 router.post('/:id/cancel', validate({ params: idParams }), action(trades.cancelTrade));
+
+router.post(
+  '/:id/dispute',
+  validate({ params: idParams, body: disputeBody }),
+  asyncHandler(async (req, res) => {
+    await trades.disputeTrade(req.user, req.valid.params.id, req.valid.body);
+    res.json(await trades.getTradeDetails(req.user, req.valid.params.id));
+  }),
+);
 
 router.get(
   '/:id/messages',

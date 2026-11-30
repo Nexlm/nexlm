@@ -75,7 +75,29 @@ describe('availableActions', () => {
   it('lists what each party can do', () => {
     expect(availableActions(trade(), 'buyer', now)).toEqual(['MARK_PAID', 'CANCEL']);
     expect(availableActions(trade(), 'seller', now)).toEqual(['RELEASE']);
-    expect(availableActions(trade({ status: 'PAID' }), 'buyer', now)).toEqual([]);
+    expect(availableActions(trade({ status: 'PAID' }), 'buyer', now)).toEqual(['DISPUTE']);
+    expect(availableActions(trade({ status: 'PAID' }), 'seller', now)).toEqual(['RELEASE', 'DISPUTE']);
+  });
+
+  it('lets only the seller release while a trade is disputed', () => {
+    expect(availableActions(trade({ status: 'DISPUTED' }), 'buyer', now)).toEqual([]);
+    expect(availableActions(trade({ status: 'DISPUTED' }), 'seller', now)).toEqual(['RELEASE']);
+  });
+});
+
+describe('dispute rules', () => {
+  it('lets either party dispute once the buyer has marked payment', () => {
+    expect(assertCanAct(trade({ status: 'PAID' }), 'DISPUTE', 'buyer', now)).toBe('BUYER');
+    expect(assertCanAct(trade({ status: 'PAID' }), 'DISPUTE', 'seller', now)).toBe('SELLER');
+  });
+
+  it('does not allow a dispute before payment or twice', () => {
+    expect(() => assertCanAct(trade({ status: 'ESCROW_LOCKED' }), 'DISPUTE', 'buyer', now)).toThrow('not available');
+    expect(() => assertCanAct(trade({ status: 'DISPUTED' }), 'DISPUTE', 'seller', now)).toThrow('not available');
+  });
+
+  it('keeps outsiders out', () => {
+    expect(() => assertCanAct(trade({ status: 'PAID' }), 'DISPUTE', 'stranger', now)).toThrow('not a party');
   });
 });
 
@@ -83,6 +105,10 @@ describe('statusBeforeTransition', () => {
   it('restores PAID only when the buyer had marked payment', () => {
     expect(statusBeforeTransition(trade({ status: 'RELEASING', paidAt: now }))).toBe('PAID');
     expect(statusBeforeTransition(trade({ status: 'REFUNDING', paidAt: null }))).toBe('ESCROW_LOCKED');
+  });
+
+  it('puts a disputed trade back into dispute if its settlement never landed', () => {
+    expect(statusBeforeTransition(trade({ status: 'RELEASING', paidAt: now, disputedAt: now }))).toBe('DISPUTED');
   });
 });
 

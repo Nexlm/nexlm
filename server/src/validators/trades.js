@@ -19,3 +19,11 @@ export const sendMessageBody = z.object({
     .optional()
     .transform((v) => v || undefined),
 });
+
+export const disputeBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(10, 'Tell the admin what went wrong (at least 10 characters)')
+    .max(500, 'Keep it under 500 characters — add details in the chat'),
+});

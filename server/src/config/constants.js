@@ -21,7 +21,7 @@ export const BASE_RESERVE_XLM = '0.5';
 /** Fee buffer kept aside when computing what a wallet can spend. */
 export const FEE_BUFFER_XLM = '0.01';
 
-export const TRADE_ACTIVE_STATUSES = ['PENDING_ESCROW', 'ESCROW_LOCKED', 'PAID', 'RELEASING', 'REFUNDING'];
+export const TRADE_ACTIVE_STATUSES = ['PENDING_ESCROW', 'ESCROW_LOCKED', 'PAID', 'DISPUTED', 'RELEASING', 'REFUNDING'];
 export const TRADE_TERMINAL_STATUSES = ['COMPLETED', 'CANCELLED'];
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

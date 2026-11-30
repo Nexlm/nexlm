@@ -35,6 +35,14 @@ export function TradeGuide({ trade }) {
           Confirm the money has <strong>actually arrived</strong> in your banking app before releasing. Never release on a screenshot.
         </Alert>
       );
+    case 'DISPUTED':
+      return (
+        <Alert tone="warning" title="A Nexlm admin is reviewing this trade">
+          {trade.disputeReason && <>Dispute: &ldquo;{trade.disputeReason}&rdquo;. </>}
+          {xlm} stays locked in escrow until it&apos;s resolved. Post your evidence (receipts, bank screenshots) in the chat.
+          {!buyer && ' If the money has arrived after all, you can still release.'}
+        </Alert>
+      );
     case 'RELEASING':
       return <Alert tone="info" title="Releasing XLM from escrow…" />;
     case 'REFUNDING':

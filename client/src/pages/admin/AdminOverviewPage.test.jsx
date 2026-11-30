@@ -10,7 +10,7 @@ const AdminOverviewPage = (await import('./AdminOverviewPage.jsx')).default;
 
 const overview = (overrides = {}) => ({
   users: { total: 120, verified: 80, pendingKyc: 3 },
-  trades: { active: 4, completed30d: 56, cancelled30d: 4, completionRate30d: 93.3 },
+  trades: { active: 4, disputed: 2, completed30d: 56, cancelled30d: 4, completionRate30d: 93.3 },
   volume30d: { ngn: '5000000.00', xlm: '3200' },
   activeOrders: 14,
   waitlist: 37,
