@@ -45,6 +45,70 @@ describe('PublicProfilePage', () => {
     expect(screen.getByText('98.5%')).toBeInTheDocument();
   });
 
+  it('shows average release time in minutes', async () => {
+    api.get.mockResolvedValue(profile({
+      stats: {
+        completedTrades: 12,
+        completionRate: 98.5,
+        avgReleaseSeconds: 240,
+      },
+    }));
+
+    renderPage();
+
+    expect(await screen.findByText('Avg. release: 4 min')).toBeInTheDocument();
+  });
+
+  it('shows release times below one minute in seconds', async () => {
+    api.get.mockResolvedValue(profile({
+      stats: {
+        completedTrades: 12,
+        completionRate: 98.5,
+        avgReleaseSeconds: 30,
+      },
+    }));
+
+    renderPage();
+
+    expect(await screen.findByText('Avg. release: 30 sec')).toBeInTheDocument();
+  });
+
+  it('hides average release time when it is null', async () => {
+    api.get.mockResolvedValue(profile({
+      stats: {
+        completedTrades: 12,
+        completionRate: 98.5,
+        avgReleaseSeconds: null,
+      },
+    }));
+
+    renderPage();
+
+    await screen.findByRole('heading', { name: /ada/ });
+    expect(screen.queryByText(/Avg\. release:/)).not.toBeInTheDocument();
+  });
+
+  it('hides average release time when it is missing', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: /ada/ });
+    expect(screen.queryByText(/Avg\. release:/)).not.toBeInTheDocument();
+  });
+
+  it('shows a valid zero-second release time', async () => {
+    api.get.mockResolvedValue(profile({
+      stats: {
+        completedTrades: 12,
+        completionRate: 98.5,
+        avgReleaseSeconds: 0,
+      },
+    }));
+
+    renderPage();
+
+    expect(await screen.findByText('Avg. release: 0 sec')).toBeInTheDocument();
+  });
+
   it('marks a verified trader', async () => {
     renderPage();
     expect(await screen.findByLabelText('Verified')).toBeInTheDocument();

@@ -9,6 +9,11 @@ import { usePageTitle } from '../hooks/usePageTitle.js';
 import { api } from '../lib/api.js';
 import { formatNgn, formatPercent, formatXlm } from '../lib/format.js';
 
+function formatReleaseTime(seconds) {
+  if (seconds < 60) return `${seconds} sec`;
+  return `${Math.round(seconds / 60)} min`;
+}
+
 export default function PublicProfilePage() {
   const { displayName } = useParams();
   const { data: profile, loading, error, reload } = useApi(() => api.get(`/users/${displayName}`), [displayName]);
@@ -17,6 +22,9 @@ export default function PublicProfilePage() {
 
   if (loading && !profile) return <PageLoader />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
+
+  const avgReleaseSeconds = profile.stats.avgReleaseSeconds;
+  const hasReleaseTime = avgReleaseSeconds != null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
@@ -43,6 +51,12 @@ export default function PublicProfilePage() {
           <dt className="stat-label">completion rate</dt>
         </div>
       </dl>
+
+      {hasReleaseTime && (
+        <p className="text-sm">
+          Avg. release: {formatReleaseTime(avgReleaseSeconds)}
+        </p>
+      )}
 
       <section className="card overflow-hidden">
         <p className="eyebrow border-b border-line px-5 py-4">Active orders</p>
