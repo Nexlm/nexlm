@@ -1,14 +1,14 @@
 import { prisma } from '../lib/prisma.js';
-import { foldTradeStats } from '../lib/reputation.js';
+import { averageReleaseSeconds, foldTradeStats } from '../lib/reputation.js';
 
 const CLOSED_STATUSES = ['COMPLETED', 'CANCELLED'];
 
-/** Completed trade count and completion rate for a set of users. */
+/** Completed trade count, completion rate and average release time. */
 export async function getTradeStats(userIds) {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return new Map();
 
-  const [asBuyer, asSeller] = await Promise.all([
+  const [asBuyer, asSeller, completedSales] = await Promise.all([
     prisma.trade.groupBy({
       by: ['buyerId', 'status'],
       where: { buyerId: { in: ids }, status: { in: CLOSED_STATUSES } },
@@ -19,6 +19,19 @@ export async function getTradeStats(userIds) {
       where: { sellerId: { in: ids }, status: { in: CLOSED_STATUSES } },
       _count: { _all: true },
     }),
+    prisma.trade.findMany({
+      where: {
+        sellerId: { in: ids },
+        status: 'COMPLETED',
+        paidAt: { not: null },
+        completedAt: { not: null },
+      },
+      select: {
+        sellerId: true,
+        paidAt: true,
+        completedAt: true,
+      },
+    }),
   ]);
 
   const rows = [
@@ -26,7 +39,14 @@ export async function getTradeStats(userIds) {
     ...asSeller.map((r) => ({ userId: r.sellerId, status: r.status, count: r._count._all })),
   ];
 
-  return foldTradeStats(ids, rows);
+  const stats = foldTradeStats(ids, rows);
+  const releaseTimes = averageReleaseSeconds(ids, completedSales);
+
+  for (const [id, entry] of stats) {
+    entry.avgReleaseSeconds = releaseTimes.get(id);
+  }
+
+  return stats;
 }
 
 export async function getUserTradeStats(userId) {

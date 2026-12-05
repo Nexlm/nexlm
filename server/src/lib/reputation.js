@@ -23,3 +23,30 @@ export function foldTradeStats(userIds, rows) {
     ]),
   );
 }
+
+/** Calculates average release time in seconds for each seller. */
+export function averageReleaseSeconds(userIds, trades) {
+  const totals = new Map(
+    userIds.map((id) => [id, { seconds: 0, count: 0 }]),
+  );
+
+  for (const { sellerId, paidAt, completedAt } of trades) {
+    const entry = totals.get(sellerId);
+    if (!entry || paidAt == null || completedAt == null) continue;
+
+    const seconds =
+      (new Date(completedAt).getTime() - new Date(paidAt).getTime()) / 1000;
+
+    if (!Number.isFinite(seconds) || seconds < 0) continue;
+
+    entry.seconds += seconds;
+    entry.count += 1;
+  }
+
+  return new Map(
+    [...totals].map(([id, { seconds, count }]) => [
+      id,
+      count ? Math.round(seconds / count) : null,
+    ]),
+  );
+}
